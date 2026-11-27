@@ -15,6 +15,7 @@ class MyPetsScreen extends StatefulWidget {
 
 class _MyPetsScreenState extends State<MyPetsScreen> {
   List<dynamic> myAdoptions = [];
+  List<dynamic> userPets = [];
   List<dynamic> careSchedules = [];
   List<dynamic> dailyChecklists = [];
   List<dynamic> careTips = [];
@@ -33,50 +34,68 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
       final userId = widget.user['id'];
       final today = DateTime.now().toIso8601String().split('T')[0];
 
-      // Fetch adoptions, care schedules, care tips
+      // Fetch semua data
       final results = await Future.wait([
         http.get(Uri.parse('${getBaseUrl()}/get_adoptions.php?user_id=$userId')),
+        http.get(Uri.parse('${getBaseUrl()}/get_user_pets.php?user_id=$userId')),
         http.get(Uri.parse('${getBaseUrl()}/get_care_schedules.php?user_id=$userId')),
         http.get(Uri.parse('${getBaseUrl()}/get_care_tips.php')),
       ]);
 
       if (!mounted) return;
 
-      final adoptionsData = jsonDecode(results[0].body)['data'] ?? [];
-      final careSchedulesData = jsonDecode(results[1].body)['data'] ?? [];
-      final careTipsData = jsonDecode(results[2].body)['data'] ?? [];
+      final adoptionsDecoded = jsonDecode(results[0].body);
+      final adoptionsData = adoptionsDecoded is Map ? (adoptionsDecoded['data'] ?? []) : adoptionsDecoded;
 
-      // Ambil nama hewan dari adopsi yang disetujui
-      final approvedAdoptions = adoptionsData
-          .where((a) => a['status'] == 'Disetujui')
-          .toList();
+      final userPetsDecoded = jsonDecode(results[1].body);
+      final userPetsData = userPetsDecoded is Map ? (userPetsDecoded['data'] ?? []) : userPetsDecoded;
+
+      final schedulesDecoded = jsonDecode(results[2].body);
+      final careSchedulesData = schedulesDecoded is Map ? (schedulesDecoded['data'] ?? []) : schedulesDecoded;
+
+      final tipsDecoded = jsonDecode(results[3].body);
+      final careTipsData = tipsDecoded is Map ? (tipsDecoded['data'] ?? []) : tipsDecoded;
+
+      // Gabungkan nama hewan dari adopsi + hewan pribadi
+      final approvedAdoptions = adoptionsData.where((a) => a['status'] == 'Disetujui').toList();
       
-      hewanNames = approvedAdoptions
-          .map((a) => a['pet_name'] ?? 'Hewan')
-          .toList();
+      hewanNames = [
+        ...approvedAdoptions.map((a) => (a['pet_name'] ?? 'Hewan').toString()),
+        ...userPetsData.map((p) => (p['name'] ?? 'Hewan').toString()),
+      ];
 
-      // Ambil pet_id dari adopsi yang disetujui
-      final approvedPetIds = approvedAdoptions
-          .map((a) => a['pet_id'])
-          .whereType<int>()
-          .toList();
-
-      // Fetch checklist untuk semua hewan yang disetujui
+      // Fetch checklist untuk semua hewan (adopsi + pribadi)
       List<dynamic> allChecklists = [];
-      if (approvedPetIds.isNotEmpty) {
-        for (var petId in approvedPetIds) {
-          final checklistRes = await http.get(
-            Uri.parse('${getBaseUrl()}/get_daily_checklists.php?user_id=$userId&pet_id=$petId&date=$today'),
-          );
-          if (checklistRes.statusCode == 200) {
-            final checklistData = jsonDecode(checklistRes.body)['data'] ?? [];
-            allChecklists.addAll(checklistData);
-          }
+      
+      // Checklist dari adopsi
+      for (var a in approvedAdoptions) {
+        final petId = a['pet_id'];
+        final checklistRes = await http.get(
+          Uri.parse('${getBaseUrl()}/get_daily_checklists.php?user_id=$userId&pet_id=$petId&date=$today'),
+        );
+        if (checklistRes.statusCode == 200) {
+          final checklistDecoded = jsonDecode(checklistRes.body);
+          final checklistData = checklistDecoded is Map ? (checklistDecoded['data'] ?? []) : checklistDecoded;
+          allChecklists.addAll(checklistData);
+        }
+      }
+
+      // Checklist dari hewan pribadi (jika ada)
+      for (var p in userPetsData) {
+        final petId = p['id'];
+        final checklistRes = await http.get(
+          Uri.parse('${getBaseUrl()}/get_daily_checklists.php?user_id=$userId&pet_id=$petId&date=$today'),
+        );
+        if (checklistRes.statusCode == 200) {
+          final checklistDecoded = jsonDecode(checklistRes.body);
+          final checklistData = checklistDecoded is Map ? (checklistDecoded['data'] ?? []) : checklistDecoded;
+          allChecklists.addAll(checklistData);
         }
       }
 
       setState(() {
         myAdoptions = adoptionsData;
+        userPets = userPetsData;
         careSchedules = careSchedulesData;
         dailyChecklists = allChecklists;
         careTips = careTipsData;
@@ -95,17 +114,119 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'checklist_id': checklistId,
-          'is_done': isDone ? 1 : 0,
-        }),
+        body: jsonEncode({'checklist_id': checklistId, 'is_done': isDone ? 1 : 0}),
       );
 
       if (!mounted) return;
       final data = jsonDecode(response.body);
       if (data['success'] == true) {
-        // Refresh checklist
         await fetchAllData();
+      }
+    } catch (e) {
+      debugPrint('Error: $e');
+    }
+  }
+
+  void _showAddPetDialog() {
+    final nameController = TextEditingController();
+    final speciesController = TextEditingController();
+    final breedController = TextEditingController();
+    final ageController = TextEditingController();
+    final genderController = TextEditingController();
+    final weightController = TextEditingController();
+    final notesController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tambah Hewan Pribadi'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Nama Hewan *')),
+              TextField(controller: speciesController, decoration: const InputDecoration(labelText: 'Spesies * (Kucing/Anjing/dll)')),
+              TextField(controller: breedController, decoration: const InputDecoration(labelText: 'Breed/Ras')),
+              TextField(controller: ageController, decoration: const InputDecoration(labelText: 'Umur')),
+              TextField(controller: genderController, decoration: const InputDecoration(labelText: 'Gender')),
+              TextField(controller: weightController, decoration: const InputDecoration(labelText: 'Berat')),
+              TextField(controller: notesController, decoration: const InputDecoration(labelText: 'Catatan'), maxLines: 3),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+            onPressed: () async {
+              if (nameController.text.isEmpty || speciesController.text.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nama dan Spesies wajib diisi!')));
+                return;
+              }
+
+              final url = Uri.parse('${getBaseUrl()}/add_user_pet.php');
+              final response = await http.post(
+                url,
+                headers: {'Content-Type': 'application/json'},
+                body: jsonEncode({
+                  'user_id': widget.user['id'],
+                  'name': nameController.text,
+                  'species': speciesController.text,
+                  'breed': breedController.text,
+                  'age': ageController.text,
+                  'gender': genderController.text,
+                  'weight': weightController.text,
+                  'notes': notesController.text,
+                }),
+              );
+
+              if (!mounted) return;
+              Navigator.pop(ctx);
+
+              final data = jsonDecode(response.body);
+              if (data['success'] == true) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${nameController.text} berhasil ditambahkan!'), backgroundColor: AppColors.success));
+                await fetchAllData();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'Gagal')));
+              }
+            },
+            child: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> deleteUserPet(int petId, String petName) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Hewan?'),
+        content: Text('Yakin ingin menghapus "$petName" dari daftar perawatan?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hapus', style: TextStyle(color: AppColors.danger))),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      final url = Uri.parse('${getBaseUrl()}/delete_user_pet.php');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'pet_id': petId, 'user_id': widget.user['id']}),
+      );
+
+      if (!mounted) return;
+      final data = jsonDecode(response.body);
+      if (data['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$petName berhasil dihapus'), backgroundColor: AppColors.success));
+        await fetchAllData();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'Gagal')));
       }
     } catch (e) {
       debugPrint('Error: $e');
@@ -151,6 +272,11 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
         elevation: 0,
         title: const Text('Hewan Saya & Perawatan', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.bold)),
       ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primary,
+        onPressed: _showAddPetDialog,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
           : RefreshIndicator(
@@ -188,7 +314,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                     const SizedBox(height: 24),
 
                     // ===== PENGAJUAN ADOPSI =====
-                    const Text('📋 Pengajuan Adopsi Saya', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                    const Text('📋 Pengajuan Adopsi PawPals', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark)),
                     const SizedBox(height: 12),
                     myAdoptions.isEmpty
                         ? PawCard(
@@ -196,12 +322,43 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                               children: [
                                 Icon(Icons.inbox_outlined, size: 48, color: AppColors.textLight),
                                 const SizedBox(height: 12),
-                                const Text('Belum ada pengajuan', style: TextStyle(fontSize: 14, color: AppColors.textMedium)),
+                                const Text('Belum ada pengajuan adopsi', style: TextStyle(fontSize: 14, color: AppColors.textMedium)),
                               ],
                             ),
                           )
                         : Column(
                             children: myAdoptions.map((a) => _buildAdoptionCard(a)).toList(),
+                          ),
+                    const SizedBox(height: 24),
+
+                    // ===== HEWAN PRIBADI =====
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('🐾 Hewan Pribadi Saya', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                        TextButton.icon(
+                          onPressed: _showAddPetDialog,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Tambah'),
+                          style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    userPets.isEmpty
+                        ? PawCard(
+                            child: Column(
+                              children: [
+                                Icon(Icons.pets_outlined, size: 48, color: AppColors.textLight),
+                                const SizedBox(height: 12),
+                                const Text('Belum ada hewan pribadi', style: TextStyle(fontSize: 14, color: AppColors.textMedium)),
+                                const SizedBox(height: 8),
+                                const Text('Tambahkan hewan peliharaanmu untuk monitoring perawatan', style: TextStyle(fontSize: 12, color: AppColors.textLight)),
+                              ],
+                            ),
+                          )
+                        : Column(
+                            children: userPets.map((p) => _buildUserPetCard(p)).toList(),
                           ),
                     const SizedBox(height: 24),
 
@@ -223,7 +380,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                           ),
                     const SizedBox(height: 24),
 
-                    // ===== CHECKLIST HARIAN (DINAMIS) =====
+                    // ===== CHECKLIST HARIAN =====
                     Text(
                       '✅ Checklist Harian ${hewanNames.isEmpty ? 'Hewan' : hewanNames.first}',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark),
@@ -325,11 +482,45 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
     );
   }
 
+  Widget _buildUserPetCard(dynamic p) {
+    return PawCard(
+      child: Row(
+        children: [
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.pets, color: AppColors.primary, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p['name'] ?? 'Hewan', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                Text('${p['species'] ?? '-'} • ${p['breed'] ?? '-'}', style: const TextStyle(fontSize: 12, color: AppColors.textMedium)),
+                if (p['age'] != null && p['age'].toString().isNotEmpty)
+                  Text('${p['age']} • ${p['gender'] ?? ''} • ${p['weight'] ?? ''}', style: const TextStyle(fontSize: 11, color: AppColors.textLight)),
+              ],
+            ),
+          ),
+          InkWell(
+            onTap: () => deleteUserPet(p['id'], p['name']),
+            child: Container(
+              width: 36, height: 36,
+              decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+              child: const Icon(Icons.delete, color: AppColors.danger, size: 18),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCareScheduleCard(dynamic s) {
     final status = s['status'] ?? 'upcoming';
     final isCompleted = status == 'completed';
     final isMissed = status == 'missed';
-    
+
     Color statusColor;
     IconData statusIcon;
     if (isCompleted) {
@@ -391,6 +582,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
     final isDone = c['is_done'] == 1;
     final taskName = c['task_name'] ?? '';
     final taskTime = c['task_time'] ?? '';
+    final petName = c['pet_name'] ?? '';
 
     return InkWell(
       onTap: () => toggleChecklist(c['id'], !isDone),
@@ -417,7 +609,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                       decoration: isDone ? TextDecoration.lineThrough : null,
                     ),
                   ),
-                  Text(taskTime, style: const TextStyle(fontSize: 11, color: AppColors.textMedium)),
+                  Text('$petName • $taskTime', style: const TextStyle(fontSize: 11, color: AppColors.textMedium)),
                 ],
               ),
             ),
