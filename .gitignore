@@ -1,0 +1,11 @@
+﻿.dart_tool/
+build/
+.idea/
+.vscode/
+*.log
+*.iml
+.packages
+.pub-cache/
+.pub/
+.DS_Store
+.env
