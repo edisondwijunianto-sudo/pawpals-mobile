@@ -246,7 +246,7 @@ class _AdminAdoptionsScreenState extends State<AdminAdoptionsScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Hewan: ${a['pet_name'] ?? 'ID ' + (a['pet_id']?.toString() ?? '?')} (${a['breed'] ?? '-'})',
+                    'Hewan: ${a['pet_name'] ?? 'ID ${a['pet_id']?.toString() ?? '?'}'} (${a['breed'] ?? '-'})',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textDark),
                   ),
                 ),

@@ -168,7 +168,7 @@ class _AdminPetsScreenState extends State<AdminPetsScreen> {
                 width: 70,
                 height: 70,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
+                errorBuilder: (_, _, _) => Container(
                   width: 70,
                   height: 70,
                   color: AppColors.primary.withValues(alpha: 0.1),

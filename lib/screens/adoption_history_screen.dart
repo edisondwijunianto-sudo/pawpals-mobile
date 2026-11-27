@@ -86,7 +86,7 @@ class _AdoptionHistoryScreenState extends State<AdoptionHistoryScreen> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(12),
                               child: Image.network(a['image_url'] ?? '', width: 60, height: 60, fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.primary.withValues(alpha: 0.1), child: const Icon(Icons.pets, color: AppColors.primary))),
+                                errorBuilder: (_, _, _) => Container(width: 60, height: 60, color: AppColors.primary.withValues(alpha: 0.1), child: const Icon(Icons.pets, color: AppColors.primary))),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
