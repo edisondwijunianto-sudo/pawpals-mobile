@@ -21,7 +21,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic> stats = {'hewan': 0, 'adopsi': 0, 'favorit': 0};
-  bool isFavorit = false;
 
   @override
   void initState() {
@@ -80,22 +79,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ===== HEADER PROFIL =====
+              // ===== HEADER PROFIL (CENTER) =====
               PawCard(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      width: 80, height: 80,
+                      width: 80,
+                      height: 80,
                       decoration: const BoxDecoration(
-                        gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryLight]),
+                        gradient: LinearGradient(
+                          colors: [AppColors.primary, AppColors.primaryLight],
+                        ),
                         shape: BoxShape.circle,
                       ),
-                      child: Center(child: Text(initial, style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold))),
+                      child: Center(
+                        child: Text(
+                          initial,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 36,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                    Text(
+                      name,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textDark),
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 4),
-                    Text(email, style: const TextStyle(fontSize: 13, color: AppColors.textMedium)),
+                    Text(
+                      email,
+                      style: const TextStyle(fontSize: 13, color: AppColors.textMedium),
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -103,9 +124,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: role == 'admin' ? AppColors.purple.withValues(alpha: 0.12) : AppColors.success.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Text(
-                        role == 'admin' ? '👑 Admin' : '🐾 Adopter',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: role == 'admin' ? AppColors.purple : AppColors.success),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            role == 'admin' ? Icons.verified_user : Icons.pets,
+                            size: 14,
+                            color: role == 'admin' ? AppColors.purple : AppColors.success,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            role == 'admin' ? 'Administrator' : 'Adopter',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: role == 'admin' ? AppColors.purple : AppColors.success,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

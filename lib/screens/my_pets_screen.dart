@@ -18,6 +18,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
   List<dynamic> careSchedules = [];
   List<dynamic> dailyChecklists = [];
   List<dynamic> careTips = [];
+  List<String> hewanNames = [];
   bool isLoading = true;
 
   @override
@@ -32,20 +33,53 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
       final userId = widget.user['id'];
       final today = DateTime.now().toIso8601String().split('T')[0];
 
+      // Fetch adoptions, care schedules, care tips
       final results = await Future.wait([
         http.get(Uri.parse('${getBaseUrl()}/get_adoptions.php?user_id=$userId')),
         http.get(Uri.parse('${getBaseUrl()}/get_care_schedules.php?user_id=$userId')),
-        http.get(Uri.parse('${getBaseUrl()}/get_daily_checklists.php?user_id=$userId&pet_id=1&date=$today')),
         http.get(Uri.parse('${getBaseUrl()}/get_care_tips.php')),
       ]);
 
       if (!mounted) return;
 
+      final adoptionsData = jsonDecode(results[0].body)['data'] ?? [];
+      final careSchedulesData = jsonDecode(results[1].body)['data'] ?? [];
+      final careTipsData = jsonDecode(results[2].body)['data'] ?? [];
+
+      // Ambil nama hewan dari adopsi yang disetujui
+      final approvedAdoptions = adoptionsData
+          .where((a) => a['status'] == 'Disetujui')
+          .toList();
+      
+      hewanNames = approvedAdoptions
+          .map((a) => a['pet_name'] ?? 'Hewan')
+          .toList();
+
+      // Ambil pet_id dari adopsi yang disetujui
+      final approvedPetIds = approvedAdoptions
+          .map((a) => a['pet_id'])
+          .whereType<int>()
+          .toList();
+
+      // Fetch checklist untuk semua hewan yang disetujui
+      List<dynamic> allChecklists = [];
+      if (approvedPetIds.isNotEmpty) {
+        for (var petId in approvedPetIds) {
+          final checklistRes = await http.get(
+            Uri.parse('${getBaseUrl()}/get_daily_checklists.php?user_id=$userId&pet_id=$petId&date=$today'),
+          );
+          if (checklistRes.statusCode == 200) {
+            final checklistData = jsonDecode(checklistRes.body)['data'] ?? [];
+            allChecklists.addAll(checklistData);
+          }
+        }
+      }
+
       setState(() {
-        myAdoptions = jsonDecode(results[0].body)['data'] ?? [];
-        careSchedules = jsonDecode(results[1].body)['data'] ?? [];
-        dailyChecklists = jsonDecode(results[2].body)['data'] ?? [];
-        careTips = jsonDecode(results[3].body)['data'] ?? [];
+        myAdoptions = adoptionsData;
+        careSchedules = careSchedulesData;
+        dailyChecklists = allChecklists;
+        careTips = careTipsData;
         isLoading = false;
       });
     } catch (e) {
@@ -70,15 +104,8 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
       if (!mounted) return;
       final data = jsonDecode(response.body);
       if (data['success'] == true) {
-        final userId = widget.user['id'];
-        final today = DateTime.now().toIso8601String().split('T')[0];
-        final response = await http.get(
-          Uri.parse('${getBaseUrl()}/get_daily_checklists.php?user_id=$userId&pet_id=1&date=$today'),
-        );
-        if (!mounted) return;
-        setState(() {
-          dailyChecklists = jsonDecode(response.body)['data'] ?? [];
-        });
+        // Refresh checklist
+        await fetchAllData();
       }
     } catch (e) {
       debugPrint('Error: $e');
@@ -196,8 +223,11 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                           ),
                     const SizedBox(height: 24),
 
-                    // ===== CHECKLIST HARIAN =====
-                    const Text('✅ Checklist Harian Mochi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                    // ===== CHECKLIST HARIAN (DINAMIS) =====
+                    Text(
+                      '✅ Checklist Harian ${hewanNames.isEmpty ? 'Hewan' : hewanNames.first}',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark),
+                    ),
                     const SizedBox(height: 12),
                     dailyChecklists.isEmpty
                         ? PawCard(
