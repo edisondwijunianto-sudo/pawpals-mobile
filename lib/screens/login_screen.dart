@@ -7,7 +7,9 @@ import '../widgets/paw_button.dart';
 import 'main_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  // ✅ TAMBAH: Parameter untuk dark mode toggle
+  final VoidCallback? onThemeToggle;
+  const LoginScreen({super.key, this.onThemeToggle});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -16,7 +18,6 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   
-  // ✅ TAMBAHAN: Controller untuk Nama dan HP
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
   
@@ -40,7 +41,6 @@ class _LoginScreenState extends State<LoginScreen> {
         'password': passwordController.text,
       };
       
-      // ✅ TAMBAHAN: Kirim nama dan HP jika mode Register
       if (!isLogin) {
         body['name'] = nameController.text.trim();
         body['phone'] = phoneController.text.trim();
@@ -64,7 +64,6 @@ class _LoginScreenState extends State<LoginScreen> {
               MaterialPageRoute(builder: (_) => MainScreen(user: data['user'])),
             );
           } else {
-            // ✅ TAMBAHAN: Bersihkan semua form setelah registrasi berhasil
             nameController.clear();
             phoneController.clear();
             emailController.clear();
@@ -99,7 +98,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    // ✅ TAMBAHAN: Dispose controller baru
     nameController.dispose();
     phoneController.dispose();
     emailController.dispose();
@@ -109,8 +107,31 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ✅ TAMBAH: Cek tema saat ini untuk icon yang benar
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      // ✅ TAMBAH: AppBar dengan tombol Dark Mode
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          if (widget.onThemeToggle != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                icon: Icon(
+                  isDark ? Icons.light_mode : Icons.dark_mode,
+                  color: AppColors.textDark,
+                  size: 24,
+                ),
+                onPressed: widget.onThemeToggle,
+                tooltip: isDark ? 'Light Mode' : 'Dark Mode',
+              ),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -159,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 32),
 
-                  // ✅ TAMBAHAN: Field Nama & HP (Hanya muncul saat Register)
+                  // Field Nama & HP (Hanya muncul saat Register)
                   if (!isLogin) ...[
                     _buildTextField(
                       controller: nameController,
@@ -252,7 +273,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextButton(
                         onPressed: () => setState(() {
                           isLogin = !isLogin;
-                          // ✅ TAMBAHAN: Bersihkan form saat ganti mode
                           nameController.clear();
                           phoneController.clear();
                           passwordController.clear();

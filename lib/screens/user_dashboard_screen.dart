@@ -7,6 +7,7 @@ import '../widgets/paw_card.dart';
 import '../utils/api_helper.dart';
 import 'home_screen.dart';
 import 'my_pets_screen.dart';
+import 'booking_screen.dart'; // ✅ TAMBAH INI
 
 class UserDashboardScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -21,7 +22,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
   final PageController _pageController = PageController();
   Timer? _timer;
 
-  // ===== BANNER PREMIUM (dengan badge, emoji, CTA, target) =====
+  // ===== BANNER PREMIUM =====
   final List<Map<String, dynamic>> banners = [
     {
       'title': 'Temukan Sahabat\nBaru Anda! 🐾',
@@ -48,16 +49,16 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       'target': 'rawat',
     },
     {
-      'title': 'Tips Perawatan\nHewan 🌟',
-      'subtitle': 'Edukasi lengkap agar anabulmu sehat & bahagia',
+      'title': 'Booking Perawatan\nSekarang! ⭐',
+      'subtitle': 'Vaksin, Grooming, Check-up dengan 1 klik',
       'badge': '✨ NEW',
-      'cta': 'Baca Tips',
-      'emoji': '💡',
-      'c1': AppColors.info,
-      'c2': const Color(0xFF64B5F6),
-      'accent': const Color(0xFF1565C0),
-      'icon': Icons.lightbulb,
-      'target': 'tips',
+      'cta': 'Booking Sekarang',
+      'emoji': '📅',
+      'c1': AppColors.purple,
+      'c2': const Color(0xFF9C27B0),
+      'accent': const Color(0xFF6A1B9A),
+      'icon': Icons.event,
+      'target': 'booking',
     },
   ];
 
@@ -173,6 +174,10 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       case 'tips':
         Navigator.push(context,
             MaterialPageRoute(builder: (_) => MyPetsScreen(user: widget.user)));
+        break;
+      case 'booking': // ✅ TAMBAH INI
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => BookingScreen(user: widget.user)));
         break;
     }
   }
@@ -393,45 +398,84 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Adopsi hewan untuk mulai menjadwalkan perawatan',
+                              'Adopsi hewan atau booking perawatan untuk mulai',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textLight,
                               ),
                             ),
                             const SizedBox(height: 14),
-                            GestureDetector(
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) =>
-                                        HomeScreen(user: widget.user)),
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary
-                                      .withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.pets,
-                                        color: AppColors.primary, size: 18),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Cari Hewan untuk Diadopsi',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primary,
-                                      ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                GestureDetector(
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) =>
+                                            HomeScreen(user: widget.user)),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(20),
                                     ),
-                                  ],
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.pets,
+                                            color: AppColors.primary, size: 16),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Adopsi',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) =>
+                                            BookingScreen(user: widget.user)),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.purple
+                                          .withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.event,
+                                            color: AppColors.purple, size: 16),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Booking',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.purple,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -483,18 +527,23 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                       ),
                     ),
                     _serviceCard(
+                      'Booking Perawatan', // ✅ UBAH DARI "Booking Grooming"
+                      'Vaksin, Grooming, dll',
+                      Icons.event,
+                      AppColors.purple,
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                BookingScreen(user: widget.user)), // ✅ NAVIGASI KE BOOKING
+                      ),
+                    ),
+                    _serviceCard(
                       'Konsultasi Dokter',
                       'Tanya dokter hewan',
                       Icons.medical_services,
                       AppColors.pink,
                       () => _showComingSoon('Konsultasi Dokter'),
-                    ),
-                    _serviceCard(
-                      'Booking Grooming',
-                      'Mandi & potong bulu',
-                      Icons.content_cut,
-                      AppColors.purple,
-                      () => _showComingSoon('Booking Grooming'),
                     ),
                   ],
                 ),
@@ -542,7 +591,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  // ===== BANNER PREMIUM (6 LAYER) =====
+  // ===== BANNER PREMIUM =====
   Widget _buildBannerItem(Map<String, dynamic> b) {
     return GestureDetector(
       onTap: () => _navigateBanner(b['target'] as String),
@@ -567,7 +616,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Layer 2: Circle dekoratif
               Positioned(
                 left: -40,
                 bottom: -50,
@@ -604,9 +652,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   ),
                 ),
               ),
-              // Layer 3: Paw prints scattered
               _pawPattern(),
-              // Layer 6: Emoji watermark besar
               Positioned(
                 right: 16,
                 bottom: 8,
@@ -615,13 +661,11 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   style: const TextStyle(fontSize: 72),
                 ),
               ),
-              // Layer 4 + 5 + 6: Konten teks
               Padding(
                 padding: const EdgeInsets.all(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Badge
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 4),
@@ -642,7 +686,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                       ),
                     ),
                     const Spacer(),
-                    // Judul
                     Text(
                       b['title'] as String,
                       style: const TextStyle(
@@ -653,7 +696,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    // Subtitle
                     Text(
                       b['subtitle'] as String,
                       style: TextStyle(
@@ -663,7 +705,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    // CTA Button
                     GestureDetector(
                       onTap: () => _navigateBanner(b['target'] as String),
                       child: Container(
